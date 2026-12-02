@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<!--
+  SFESDP Progress Journey — single self-contained HTML file.
+  To update: overwrite this exact file in place in your repo; filename
+  and structure stay constant release to release, so a straight
+  replace is always safe.
+
+  Version:  1.3
+  Updated:  2026-12-02
+
+  Changelog:
+    1.0  2026-11-05  Initial build (dark theme, timeline + stat dashboard).
+    1.1  2026-11-05  Switched to a light theme. Added the program-horizon
+                      bar (Apr 2025 -> Oct 2029 with a "Today" marker) and
+                      a dashed "Delivery continues" node closing the
+                      timeline, so the page reads as progress-in-flight
+                      rather than a finished project.
+    1.2  2026-11-06  Added a funders & delivery-partners logo row in the
+                      footer (ADB, AFD, Ministry of Labour and Vocational
+                      Training, Chisholm Institute, Eductrade S.A.,
+                      SBK Research and Development Co., Ltd.). The <img>
+                      tags point to ./logos/adb.svg, afd.svg, mlvt.svg,
+                      chisholm.svg, eductrade.svg and sbk.svg, which do
+                      not exist yet — drop the real logo files into a
+                      logos/ folder next to this file, using those exact
+                      names, and they will appear automatically. Until
+                      then each falls back to a plain text credit.
+    1.3  2026-12-02  Teacher-training figures reconciled against the
+                      project's teacher-level master tracker (164 unique
+                      teachers; MT 41, IE 60, ITNP 63, BC 70, Cat A
+                      supports B 54 confirmed by name) -- see the
+                      updated "Teacher capacity building" stats below.
+                      Added a new "Live training dashboard" section with
+                      institution / skill-track / sex filters, sourced
+                      from the same 164-teacher dataset (embedded as the
+                      TEACHERS array near the end of the page's script,
+                      so the page needs no server or build step). Also added
+                      one new timeline milestone for the 2 Dec 2026
+                      reconciliation.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SFESDP Progress Journey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ DESIGN TOKENS ============
+   Layout idea: a fixed scroll-progress spine at the top (the project's own
+   "journey" metaphor), a hero with headline stats, a horizontally-scrolling
+   timeline strip, then a stat-dashboard grouped by workstream.
+   Single committed dark "lacquer & temple gold" world (Chisholm burnt-orange
+   blended with Cambodian gold/blue/jade) — no light-mode fork. */
+:root{
+  --bg:#FAF7F2;
+  --surface:#FFFFFF;
+  --surface-2:#F2ECE1;
+  --surface-3:#E7DECD;
+  --border:rgba(33,23,14,0.12);
+  --border-strong:rgba(33,23,14,0.26);
+  --ink:#211A12;
+  --ink-muted:#5C5147;
+  --ink-faint:#8A7F72;
+  --accent:#E2601F;        /* Chisholm-inspired burnt orange — decorative fills */
+  --accent-text:#B8420F;   /* deeper variant, used wherever accent appears as text */
+  --accent-strong:#9C380C;
+  --gold:#96650F;          /* Cambodian temple gold — text-safe variant */
+  --gold-bright:#E3A83D;   /* brighter gold for dots, bars, gradients */
+  --gold-soft:rgba(227,168,61,0.20);
+  --cat-ie:#1C78C4;        /* Industrial Engineering — blue */
+  --cat-itnp:#1F9E6B;      /* IT Network & Programming — jade */
+  --cat-mt:#8B5FBF;        /* Machining Technology — plum */
+  --good:#0E8E86;          /* status: on-track / complete, kept distinct from category hues */
+  --font-display:"Bricolage Grotesque", "Segoe UI", sans-serif;
+  --font-body:"Work Sans", "Segoe UI", sans-serif;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:16px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+img,svg{max-width:100%;}
+h1,h2,h3{font-family:var(--font-display);font-weight:800;margin:0;text-wrap:balance;}
+p{margin:0;}
+.tabular{font-variant-numeric:tabular-nums;}
+a{color:var(--gold);}
+
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px;}
+section{padding:72px 0;}
+@media (max-width:640px){
+  section{padding:48px 0;}
+  .wrap{padding:0 16px;}
+}
+
+/* ---------- scroll progress spine ---------- */
+#scrollSpine{
+  position:fixed;top:0;left:0;height:3px;width:0%;
+  background:linear-gradient(90deg,var(--accent),var(--gold-bright));
+  z-index:1000;transition:width 80ms linear;
+}
+@media print{#scrollSpine{display:none;}}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:900;
+  background:rgba(250,247,242,0.88);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);
+}
+.topbar .wrap{
+  display:flex;align-items:center;justify-content:space-between;
+  padding-top:14px;padding-bottom:14px;
+}
+.brandmark{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:0.01em;}
+.brandmark .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none;}
+.toplinks{display:flex;gap:22px;font-size:14px;color:var(--ink-muted);}
+.toplinks a{color:var(--ink-muted);text-decoration:none;border-bottom:1px solid transparent;padding-bottom:3px;}
+.toplinks a:hover{color:var(--ink);border-color:var(--border-strong);}
+@media (max-width:640px){.toplinks{display:none;}}
+@media print{.topbar{display:none;}}
+
+/* ---------- hero ---------- */
+.hero{padding-top:56px;}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:13px;letter-spacing:0.08em;text-transform:uppercase;
+  color:var(--gold);font-weight:600;margin-bottom:18px;
+}
+.eyebrow::before{content:"";width:16px;height:2px;background:var(--gold);display:inline-block;}
+.hero h1{font-size:clamp(34px,5vw,56px);line-height:1.04;max-width:16ch;}
+.hero .lede{
+  margin-top:20px;max-width:62ch;font-size:17px;color:var(--ink-muted);
+}
+.hero .byline{margin-top:10px;font-size:13.5px;color:var(--ink-faint);}
+.statuschips{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px;}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:100px;padding:6px 14px 6px 10px;font-size:13px;color:var(--ink-muted);
+}
+.chip .pip{width:7px;height:7px;border-radius:50%;flex:none;}
+.chip.on-track .pip{background:var(--good);}
+.chip.ahead .pip{background:var(--gold-bright);}
+.chip.horizon-chip .pip{background:var(--ink-faint);}
+
+/* ---------- program horizon bar ---------- */
+.horizon{margin-top:32px;max-width:760px;}
+.horizon-row{display:flex;align-items:center;gap:14px;}
+.horizon-label{font-size:12px;color:var(--ink-faint);line-height:1.3;flex:none;width:100px;}
+.horizon-label.end{text-align:right;}
+.horizon-track{
+  position:relative;flex:1;height:14px;border-radius:8px;overflow:visible;
+  border:1px solid var(--border);
+  background-image:repeating-linear-gradient(45deg, var(--surface-3) 0 6px, var(--surface-2) 6px 12px);
+}
+.horizon-fill{
+  position:absolute;top:0;left:0;height:100%;border-radius:8px 0 0 8px;
+  background:linear-gradient(90deg,var(--accent-text),var(--gold-bright));width:35%;
+}
+.horizon-marker{position:absolute;top:-11px;left:35%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;}
+.horizon-marker-dot{width:12px;height:12px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--border-strong);}
+.horizon-marker-lbl{margin-top:4px;font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;}
+.horizon-caption{margin-top:16px;font-size:14px;color:var(--ink-muted);}
+@media (max-width:620px){.horizon-label{display:none;}.horizon-marker-lbl{font-size:10px;}}
+@media print{.horizon-marker-lbl{color:#111;}}
+
+.herostats{
+  margin-top:44px;
+  display:grid;grid-template-columns:repeat(5,1fr);gap:1px;
+  background:var(--border);border:1px solid var(--border);border-radius:14px;overflow:hidden;
+}
+.herostat{background:var(--surface);padding:22px 18px;}
+.herostat .num{font-family:var(--font-display);font-weight:800;font-size:clamp(24px,3vw,36px);color:var(--ink);}
+.herostat .num .unit{font-size:0.5em;color:var(--gold);margin-left:2px;}
+.herostat .lbl{margin-top:6px;font-size:13px;color:var(--ink-muted);line-height:1.35;}
+@media (max-width:860px){
+  .herostats{grid-template-columns:repeat(2,1fr);}
+  .herostat:last-child{grid-column:1/-1;}
+}
+@media (max-width:480px){.herostats{grid-template-columns:1fr;}.herostat:last-child{grid-column:auto;}}
+
+/* ---------- section headers ---------- */
+.sectionhead{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:34px;flex-wrap:wrap;}
+.sectionhead h2{font-size:clamp(24px,3vw,32px);}
+.sectionhead .tag{font-size:13px;color:var(--ink-faint);font-family:var(--font-body);}
+.sectionnote{max-width:68ch;color:var(--ink-muted);font-size:15px;margin:-18px 0 32px;}
+
+/* ---------- timeline strip ---------- */
+.timeline-outer{position:relative;}
+.timeline-fade{position:absolute;top:0;bottom:0;width:48px;z-index:2;pointer-events:none;}
+.timeline-fade.left{left:0;background:linear-gradient(90deg,var(--bg),transparent);}
+.timeline-fade.right{right:0;background:linear-gradient(270deg,var(--bg),transparent);}
+.timeline{
+  display:flex;gap:0;overflow-x:auto;padding:0 20px 20px 56px;
+  scrollbar-color:var(--border-strong) transparent;
+  position:relative;
+}
+.timeline::-webkit-scrollbar{height:6px;}
+.timeline::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:4px;}
+.timeline-spine{
+  position:absolute;left:0;top:290px;height:2px;background:var(--border-strong);
+  pointer-events:none;z-index:0;
+}
+.tlnode{
+  flex:0 0 240px;position:relative;height:580px;
+}
+.tlnode .dot{
+  position:absolute;top:283px;left:0;width:14px;height:14px;border-radius:50%;
+  background:var(--gold-bright);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--border-strong);
+  z-index:1;
+}
+.tlnode.milestone .dot{background:var(--accent);}
+.tlnode .stem{position:absolute;left:6px;width:2px;background:var(--border-strong);}
+.tlnode.below .stem{top:297px;height:14px;}
+.tlnode.above .stem{top:269px;height:14px;}
+.tlnode .content{position:absolute;left:0;right:18px;}
+.tlnode.below .content{top:311px;}
+.tlnode.above .content{bottom:311px;}
+.tlnode .when{font-family:var(--font-display);font-weight:700;font-size:14px;color:var(--gold);letter-spacing:0.02em;}
+.tlnode.milestone .when{color:var(--accent-text);}
+.tlnode h3{font-size:16px;margin-top:6px;line-height:1.25;}
+.tlnode .desc{font-size:13.5px;color:var(--ink-muted);margin-top:8px;line-height:1.45;}
+.tlnode .more{
+  font-size:13px;color:var(--ink-faint);margin-top:8px;max-height:0;overflow:hidden;
+  transition:max-height 220ms ease;
+}
+.tlnode:hover .more,.tlnode:focus-within .more{max-height:80px;}
+.tlnode:hover,.tlnode:focus-within{outline:none;}
+.tlnode:hover h3,.tlnode:focus-within h3{color:var(--gold);}
+.tlnode.milestone:hover h3,.tlnode.milestone:focus-within h3{color:var(--accent-text);}
+
+/* ---------- future / ahead node ---------- */
+.tlnode.future{opacity:0.92;}
+.tlnode.future .dot{
+  background:var(--bg);border:2px dashed var(--ink-faint);box-shadow:none;
+}
+.tlnode.future .when{color:var(--ink-faint);}
+.tlnode.future h3{color:var(--ink-muted);}
+.tlnode.future:hover h3,.tlnode.future:focus-within h3{color:var(--ink);}
+@media print{
+  .timeline{overflow-x:visible;flex-wrap:wrap;height:auto;}
+  .tlnode{flex:0 0 32%;height:auto;position:static;margin-bottom:28px;}
+  .tlnode .dot,.tlnode .stem{display:none;}
+  .tlnode .content{position:static;}
+  .tlnode .more{max-height:none;}
+  .timeline-fade{display:none;}
+  .timeline-spine{display:none;}
+}
+
+/* ---------- filter chips ---------- */
+.filterbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:30px;}
+.fchip{
+  font-family:var(--font-body);font-size:13.5px;font-weight:600;color:var(--ink-muted);
+  background:var(--surface);border:1px solid var(--border);border-radius:100px;
+  padding:7px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+}
+.fchip .pip{width:8px;height:8px;border-radius:50%;flex:none;}
+.fchip[aria-pressed="true"]{color:var(--ink);border-color:var(--border-strong);background:var(--surface-2);}
+.fchip:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+.dimmed{opacity:0.28;transition:opacity 200ms ease;}
+.notdimmed{opacity:1;transition:opacity 200ms ease;}
+@media print{.filterbar{display:none;}}
+
+/* ---------- curriculum bars ---------- */
+.progcard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px;margin-bottom:14px;}
+.progcard .rowtop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.progcard .proglabel{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:16px;}
+.progcard .proglabel .pip{width:10px;height:10px;border-radius:3px;flex:none;}
+.badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:100px;background:var(--gold-soft);color:var(--gold);}
+.barset{display:grid;gap:12px;}
+.barrow{display:grid;grid-template-columns:120px 1fr 86px;align-items:center;gap:12px;}
+.barrow .barname{font-size:13px;color:var(--ink-muted);}
+.bartrack{height:10px;border-radius:6px;background:var(--surface-3);overflow:hidden;}
+.barfill{height:100%;border-radius:6px;width:0;transition:width 900ms cubic-bezier(.2,.7,.2,1);}
+.barrow .barval{font-size:13px;color:var(--ink-muted);text-align:right;}
+@media (max-width:560px){.barrow{grid-template-columns:90px 1fr 70px;}}
+
+/* ---------- stat grid (dashboard) ---------- */
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+@media (max-width:900px){.statgrid{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:480px){.statgrid{grid-template-columns:1fr;}}
+.statcard{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;
+  border-top:3px solid var(--border);
+}
+.statcard .pip-label{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px;}
+.statcard .pip-label .pip{width:8px;height:8px;border-radius:50%;flex:none;}
+.statcard .num{font-family:var(--font-display);font-weight:800;font-size:30px;}
+.statcard .sub{margin-top:6px;font-size:13.5px;color:var(--ink-muted);line-height:1.4;}
+
+/* ---------- ring stat ---------- */
+.ringrow{display:flex;gap:28px;flex-wrap:wrap;align-items:center;margin-top:8px;}
+.ringstat{display:flex;align-items:center;gap:16px;}
+.ringstat svg{display:block;}
+.ringstat .ringval{font-family:var(--font-display);font-weight:800;font-size:22px;}
+.ringstat .ringlbl{font-size:13px;color:var(--ink-muted);max-width:20ch;}
+.ring-track{fill:none;stroke:var(--surface-3);stroke-width:10;}
+.ring-fill{fill:none;stroke:var(--good);stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1100ms cubic-bezier(.2,.7,.2,1);}
+
+/* ---------- two column panels ---------- */
+.panelgrid{display:grid;grid-template-columns:1.1fr 0.9fr;gap:16px;}
+@media (max-width:860px){.panelgrid{grid-template-columns:1fr;}}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;}
+.panel h3{font-size:17px;margin-bottom:14px;}
+.presentrow{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.presentrow .bar{flex:1;height:22px;border-radius:5px;background:var(--surface-3);position:relative;overflow:hidden;}
+.presentrow .bar i{position:absolute;inset:0;width:0;border-radius:5px;transition:width 900ms cubic-bezier(.2,.7,.2,1);}
+.presentrow .lbl{width:150px;font-size:13px;color:var(--ink-muted);flex:none;}
+.presentrow .val{width:34px;font-size:13px;color:var(--ink-muted);text-align:right;flex:none;}
+
+/* ---------- achievement vs target comparison cards ---------- */
+.cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media (max-width:860px){.cmpgrid{grid-template-columns:1fr;}}
+.cmpcard{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px;}
+.cmpcard h3{font-size:16px;margin-bottom:2px;}
+.cmpcard .cmpsub{font-size:12.5px;color:var(--ink-faint);font-weight:400;}
+.cmpcard .cmpbignum{font-family:var(--font-display);font-weight:800;font-size:40px;color:var(--ink);margin-top:14px;}
+.cmpbar{position:relative;height:24px;border-radius:6px;background:var(--surface-3);margin:14px 0 10px;}
+.cmpbar .fill{position:absolute;inset:0;width:0;border-radius:6px;transition:width 900ms cubic-bezier(.2,.7,.2,1);}
+.cmpbar .marker{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink);}
+.cmplegend{font-size:12.5px;color:var(--ink-muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.cmplegend .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-faint);flex:none;}
+.cmpnote{font-size:13.5px;color:var(--ink-muted);margin-top:12px;line-height:1.5;}
+.cmpintro{font-size:14px;color:var(--ink-muted);line-height:1.55;max-width:74ch;margin-bottom:20px;}
+.cmpclose{font-size:13.5px;color:var(--ink-muted);line-height:1.55;margin-top:18px;max-width:84ch;}
+
+/* ---------- activity & workshop summary: gantt timeline ---------- */
+.ganttlegend{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:18px;font-size:12.5px;color:var(--ink-muted);}
+.ganttlegend span{display:inline-flex;align-items:center;gap:6px;}
+.ganttlegend i{width:10px;height:10px;border-radius:3px;flex:none;}
+.ganttlegend i.dashed{background:transparent;border:1.5px dashed var(--ink-faint);}
+.gantt-scroll{overflow-x:auto;padding-bottom:4px;}
+.gantt{position:relative;min-width:760px;}
+.gantt-axis{position:relative;height:30px;margin-left:220px;}
+.gantt-axis .gmonth{position:absolute;top:0;font-size:11px;color:var(--ink-faint);white-space:nowrap;transform:translateX(-50%);}
+.gantt-grid{position:absolute;top:30px;bottom:6px;left:220px;right:0;pointer-events:none;z-index:0;}
+.gantt-grid .gline{position:absolute;top:0;bottom:0;width:1px;background:var(--border);}
+.gantt-grouphead{font-family:var(--font-display);font-weight:700;font-size:15px;margin:22px 0 8px;position:relative;z-index:1;}
+.gantt-axis + .gantt-grouphead,.gantt-body > .gantt-grouphead:first-child{margin-top:4px;}
+.ganttrow{display:flex;align-items:flex-start;min-height:42px;padding:4px 0;position:relative;z-index:1;}
+.ganttrow .gl{width:220px;flex:0 0 220px;display:flex;align-items:flex-start;gap:8px;padding-right:14px;position:sticky;left:0;background:var(--bg);z-index:2;}
+.ganttrow .gl .pip{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none;}
+.ganttrow .gn{font-size:13px;font-weight:600;color:var(--ink);line-height:1.3;}
+.ganttrow .gm{font-size:11.5px;color:var(--ink-faint);margin-top:2px;line-height:1.35;}
+.ganttrow .gtrack{flex:1;position:relative;height:16px;margin-top:4px;}
+.ganttrow .gbar{position:absolute;top:0;height:16px;border-radius:4px;min-width:8px;}
+.ganttrow .gbar.planned{background:transparent!important;border:2px dashed var(--ink-faint);box-sizing:border-box;}
+.ganttrow .gmarker{position:absolute;top:0;width:16px;height:16px;border-radius:50%;background:var(--bg);border:2px dashed var(--ink-faint);transform:translateX(-50%);box-sizing:border-box;}
+@media (max-width:760px){.gantt-scroll{margin:0 -20px;padding:0 20px;}}
+
+.telechip{
+  display:inline-flex;align-items:center;gap:10px;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-top:6px;
+}
+.telechip svg{flex:none;color:var(--good);}
+.telechip .big{font-family:var(--font-display);font-weight:800;font-size:20px;}
+.telechip .small{font-size:12.5px;color:var(--ink-muted);}
+
+/* ---------- TTI reach grid ---------- */
+.ttigrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+@media (max-width:760px){.ttigrid{grid-template-columns:repeat(2,1fr);}}
+.ttichip{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;
+}
+.ttichip .name{font-size:13.5px;font-weight:600;line-height:1.3;}
+.ttichip .cats{display:flex;gap:6px;margin-top:8px;}
+.ttichip .cats span{width:9px;height:9px;border-radius:50%;}
+
+/* ---------- live dashboard filters ---------- */
+.dashfilters{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:26px;}
+.dashfilters label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.04em;font-weight:600;}
+.dashfilters select{
+  font-family:var(--font-body);font-size:14px;color:var(--ink);
+  background:var(--surface);border:1px solid var(--border-strong);border-radius:10px;
+  padding:9px 12px;min-width:170px;cursor:pointer;
+}
+.dashfilters select:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+@media print{.dashfilters{display:none;}}
+
+.dashbar-row{display:grid;grid-template-columns:150px 1fr 36px;align-items:center;gap:10px;margin-bottom:11px;}
+.dashbar-row:last-child{margin-bottom:0;}
+.dashbar-row .dlbl{font-size:13px;color:var(--ink-muted);}
+.dashbar-row .dtrack{height:14px;border-radius:7px;background:var(--surface-3);overflow:hidden;}
+.dashbar-row .dfill{height:100%;border-radius:7px;transition:width 400ms ease;}
+.dashbar-row .dval{font-size:13px;color:var(--ink-muted);text-align:right;}
+.dashempty{font-size:13.5px;color:var(--ink-faint);padding:12px 0;}
+@media (max-width:560px){.dashbar-row{grid-template-columns:96px 1fr 32px;}}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--border);padding:40px 0 60px;}
+footer .funders{font-size:13.5px;color:var(--ink-muted);margin-bottom:10px;}
+footer .funders strong{color:var(--ink);}
+footer .meta{font-size:12.5px;color:var(--ink-faint);display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:14px;}
+
+/* ---------- partner / funder logo row ----------
+   Each <img> points to a relative ./logos/<file>.svg that does not exist
+   in this single-file build; onerror hides it so the text label alone
+   carries the credit until real artwork is dropped into a logos/ folder
+   next to this file (see the HTML comment at the top for filenames). */
+.partnerstrip{margin:28px 0 30px;}
+.partnerstrip .strip-label{font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-faint);margin-bottom:14px;}
+.partnerrow{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;}
+.partner{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:120px;}
+.partner-mark{height:34px;display:flex;align-items:center;}
+.partner-mark img{height:100%;max-width:150px;width:auto;object-fit:contain;display:block;}
+.partner-name{font-size:12px;color:var(--ink-muted);line-height:1.3;max-width:140px;}
+@media print{.partner-mark img{display:none;}}
+.partner.lead{padding-right:24px;margin-right:4px;border-right:1px solid var(--border);}
+.partner.lead .partner-mark{height:48px;}
+.partner.lead .partner-name{font-size:12.5px;font-weight:700;color:var(--ink);max-width:160px;}
+.partner.lead .partner-tag{font-size:10.5px;text-transform:uppercase;letter-spacing:0.07em;color:var(--gold-bright);font-weight:700;margin-bottom:-2px;}
+@media (max-width:640px){.partner.lead{border-right:none;padding-right:0;margin-right:0;}}
+.copybtn{
+  font-family:var(--font-body);font-size:12.5px;font-weight:600;color:var(--ink);
+  background:var(--surface-2);border:1px solid var(--border-strong);border-radius:100px;
+  padding:7px 14px;cursor:pointer;
+}
+.copybtn:hover{border-color:var(--gold);}
+.copybtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+
+@media print{
+  body{background:#fff;}
+  section{padding:28px 0;break-inside:avoid;}
+  .timeline-fade,.filterbar,#scrollSpine,.topbar,.copybtn{display:none;}
+}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);}
+</style>
+</head>
+<body>
+
+<div id="scrollSpine" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brandmark"><span class="dot" aria-hidden="true"></span> SFESDP &middot; Chisholm Institute (REI)</div>
+    <nav class="toplinks" aria-label="Section links">
+      <a href="#journey">Journey</a>
+      <a href="#curriculum">Curriculum</a>
+      <a href="#training">Training</a>
+      <a href="#activities">Activities</a>
+      <a href="#targets">Targets</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#industry">Industry</a>
+      <a href="#reach">Reach</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero wrap" id="overview">
+    <div class="eyebrow">Skills for Future Economy Sector Development Program &middot; Cambodia</div>
+    <h1>A program underway: progress since April 2025, continuing through October 2029.</h1>
+    <p class="lede">Chisholm Institute's progress on SFESDP as the Regional Education Institute (REI), delivering competency-based training in Industrial Engineering, IT Network &amp; Programming and Machining Technology for the Asian Development Bank, Agence Française de Développement and the Government of Cambodia, implemented with the Ministry of Labour and Vocational Training. The program is just over a third of the way through its full term &mdash; this page shows what's been delivered so far.</p>
+    <p class="byline">Dr Mohammad Mahmudur Rahman &mdash; REI Coordinator (KE10) &amp; MT Teacher-Training Expert, Chisholm Institute</p>
+    <div class="statuschips">
+      <span class="chip on-track"><span class="pip"></span>Overall program on track</span>
+      <span class="chip ahead"><span class="pip"></span>Machining Technology curriculum complete, ahead of schedule</span>
+      <span class="chip horizon-chip"><span class="pip"></span>Delivery continues through October 2029</span>
+    </div>
+
+    <div class="horizon" role="img" aria-label="Program timeline from April 2025 to October 2029, currently 35 percent complete">
+      <div class="horizon-row">
+        <span class="horizon-label start">APR 2025<br>Contract signed</span>
+        <div class="horizon-track">
+          <div class="horizon-fill"></div>
+          <div class="horizon-marker"><span class="horizon-marker-dot"></span><span class="horizon-marker-lbl">Today</span></div>
+        </div>
+        <span class="horizon-label end">OCT 2029<br>Program completion</span>
+      </div>
+      <p class="horizon-caption"><strong class="tabular">19 months</strong> completed of a <strong class="tabular">54-month</strong> program &mdash; roughly <strong class="tabular">35%</strong> of the way through, on track, with delivery continuing to October 2029.</p>
+    </div>
+
+    <div class="herostats" id="heroStats">
+      <div class="herostat"><div class="num"><span class="cu" data-target="164">0</span></div><div class="lbl">Teachers engaged across the three priority specializations (IE, ITNP, MT), per the 2 Dec 2026 master tracker reconciliation</div></div>
+      <div class="herostat"><div class="num"><span class="cu" data-target="19">0</span><span class="unit">/25</span></div><div class="lbl">Core competency modules developed &amp; validated</div></div>
+      <div class="herostat"><div class="num"><span class="cu" data-target="22">0</span><span class="unit">/30</span></div><div class="lbl">Short courses developed &amp; validated</div></div>
+      <div class="herostat"><div class="num"><span class="cu" data-target="98">0</span></div><div class="lbl">Industry organisations engaged, including 5 Provincial Chambers of Commerce</div></div>
+      <div class="herostat"><div class="num"><span class="cu" data-target="8">0</span></div><div class="lbl">Technical Training Institutes (TTIs) resourced &amp; supported</div></div>
+    </div>
+  </section>
+
+  <section id="journey">
+    <div class="wrap">
+      <div class="sectionhead">
+        <h2>Milestones to date</h2>
+        <span class="tag">April 2025 &rarr; December 2026 so far &middot; program runs to October 2029</span>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="timeline-outer">
+        <div class="timeline-fade left" aria-hidden="true"></div>
+        <div class="timeline-fade right" aria-hidden="true"></div>
+        <div class="timeline" tabindex="0" role="list" aria-label="SFESDP program timeline, April 2025 to December 2026">
+          <div class="timeline-spine" aria-hidden="true"></div>
+
+          <div class="tlnode milestone above" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">APR 2025</div>
+              <h3>Contract signed</h3>
+              <div class="desc">SFESDP contract signed, appointing Chisholm Institute as the Regional Education Institute (REI) for the program.</div>
+              <div class="more">Funded by ADB and AFD, implemented with Cambodia's Ministry of Labour and Vocational Training (MLVT).</div>
+            </div>
+          </div>
+
+          <div class="tlnode milestone below" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">MAY 2025</div>
+              <h3>Inception mobilisation</h3>
+              <div class="desc">First in-country mobilisation. Engaged the PIC, PMU, NPIC and ADB to establish working relationships.</div>
+              <div class="more">The brief workplan was presented to PIC and PMU and received confirmation during this mobilisation.</div>
+            </div>
+          </div>
+
+          <div class="tlnode above" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">JUL&ndash;AUG 2025</div>
+              <h3>Second mobilisation</h3>
+              <div class="desc">Follow-on in-country mobilisation building on inception outcomes, including first-contact visits to ITC, PIKSP and NPIT.</div>
+              <div class="more">Curriculum development &amp; short-course methodologies were also issued this period, setting the development process for all three priority areas.</div>
+            </div>
+          </div>
+
+          <div class="tlnode below" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">OCT&ndash;NOV 2025</div>
+              <h3>First teacher training delivered</h3>
+              <div class="desc">Basic Competency ToT Session 1: 59 teachers across 6 institutions, in 3 sessions.</div>
+              <div class="more">Training evaluation (Kirkpatrick model) scored 83% composite satisfaction, 86% for trainers.</div>
+            </div>
+          </div>
+
+          <div class="tlnode above" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">DEC 2025</div>
+              <h3>First curriculum validations</h3>
+              <div class="desc">CDG Workshop 1 validated IE modules C3&ndash;C4 (10&ndash;12 Dec) and MT modules C1&ndash;C2 (15&ndash;17 Dec).</div>
+              <div class="more">First formal endorsement of Competency Standards, CBC, CAP and CBLM documentation for two priority areas.</div>
+            </div>
+          </div>
+
+          <div class="tlnode below" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">JAN&ndash;FEB 2026</div>
+              <h3>IT CDG Workshop 1, ITNP ToT 1 &amp; Industry Mobilisation</h3>
+              <div class="desc">IT CDG Workshop 1 (9&ndash;11 Feb) endorsed the Semester 2 package; ITNP ToT Session 1 trained 20 teachers the same month. MT and IE teacher training also continued (20 and 40 teachers).</div>
+              <div class="more">First industry engagement workshops (18 Jan&ndash;15 Feb): 2 full-day workshops, 60 participants, meeting 5 of 8 TTIs and 8 companies.</div>
+            </div>
+          </div>
+
+          <div class="tlnode milestone above" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">JUN 2026</div>
+              <h3>Curriculum Endorsement &amp; Joint Industry Workshop</h3>
+              <div class="desc">IE CDG Workshop 2 (22&ndash;26 Jun) validated C1, C2, C5, C6 and 6 short courses &mdash; unanimous endorsement on all 66 validation criteria.</div>
+              <div class="more">The Joint TTI&ndash;Industry Workshop (23&ndash;24 Jun) ran 21 presentations and launched a 56-member Telegram collaboration group.</div>
+            </div>
+          </div>
+
+          <div class="tlnode below" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">JUL 2026</div>
+              <h3>IE ToT Session 2 &amp; IT CDG Workshop 2</h3>
+              <div class="desc">IE ToT Session 2 trained a further 40 teachers across 8 training days; IT CDG Workshop 2 validated ITNP modules C2, C4, C5 and C6.</div>
+              <div class="more">IE training ran in 2 batches at ITC, NPIT and PIKSP. IT CDG Workshop 2 (13&ndash;17 Jul) also endorsed 4 new ITNP short courses, completing the Semester 3 package.</div>
+            </div>
+          </div>
+
+          <div class="tlnode milestone above" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">OCT 2026</div>
+              <h3>Machining Technology complete</h3>
+              <div class="desc">All 7 core modules and all 10 short courses for Machining Technology developed and completed &ndash; ahead of schedule.</div>
+              <div class="more">Program update confirms overall status on track across curriculum, training, implementation support and industry engagement.</div>
+            </div>
+          </div>
+
+          <div class="tlnode milestone below" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">NOV 2026</div>
+              <h3>MT ToT Session 2</h3>
+              <div class="desc">Machining Technology teacher training continued at NPIC, 17&ndash;19 November 2026, covering Core Competency modules C3&ndash;C5.</div>
+              <div class="more">27 teachers trained (13 NPIC, 6 JVC-IT, 8 PIKKP) &mdash; building on January 2026's MT ToT Session 1 and October 2026's first Category A in-house training round.</div>
+            </div>
+          </div>
+
+          <div class="tlnode future above" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">JAN 2027</div>
+              <h3>IE curriculum complete</h3>
+              <div class="desc">Final IE CDG workshop (planned, mid-Jan) will validate and endorse all remaining Industrial Engineering core-competency modules and short courses.</div>
+              <div class="more">Curriculum development continues in the meantime through ongoing, intermittent virtual CDG consultation; this is the final formal validation round for IE.</div>
+            </div>
+          </div>
+
+          <div class="tlnode future below" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">FEB 2027</div>
+              <h3>ITNP curriculum complete</h3>
+              <div class="desc">Final IT CDG workshop (planned, early Feb) will validate and endorse all remaining IT Network &amp; Programming core-competency modules and short courses.</div>
+              <div class="more">Completes formal curriculum validation across all three priority areas &mdash; Machining Technology (Oct 2026), Industrial Engineering (Jan 2027) and IT Network &amp; Programming.</div>
+            </div>
+          </div>
+
+          <div class="tlnode future above" role="listitem" tabindex="0">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="stem" aria-hidden="true"></span>
+            <div class="content">
+              <div class="when">THROUGH 2029</div>
+              <h3>Delivery continues</h3>
+              <div class="desc">Continued teacher training across Basic Competency, IE, ITNP and MT through the Capacity Building Plan's remaining phases, and continued industry rollout.</div>
+              <div class="more">Program runs to October 2029 &mdash; this page will be updated as further milestones are reached.</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="curriculum">
+    <div class="wrap">
+      <div class="sectionhead">
+        <h2>Curriculum development</h2>
+        <span class="tag">Competency modules &amp; short courses, by priority area</span>
+      </div>
+      <p class="sectionnote">Across the three priority areas, <strong class="tabular">19 of 25</strong> core competency modules (76%) and <strong class="tabular">22 of 30</strong> short courses (73%) have been developed and formally validated by Curriculum Development Groups (CDGs).</p>
+
+      <div class="filterbar" role="group" aria-label="Filter by priority area">
+        <button class="fchip" data-filter="all" aria-pressed="true"><span class="pip" style="background:var(--gold-bright)"></span>All programs</button>
+        <button class="fchip" data-filter="ie" aria-pressed="false"><span class="pip" style="background:var(--cat-ie)"></span>Industrial Engineering</button>
+        <button class="fchip" data-filter="itnp" aria-pressed="false"><span class="pip" style="background:var(--cat-itnp)"></span>IT Network &amp; Programming</button>
+        <button class="fchip" data-filter="mt" aria-pressed="false"><span class="pip" style="background:var(--cat-mt)"></span>Machining Technology</button>
+      </div>
+
+      <div class="progcard" data-cat="ie">
+        <div class="rowtop">
+          <div class="proglabel"><span class="pip" style="background:var(--cat-ie)"></span>Industrial Engineering</div>
+        </div>
+        <div class="barset">
+          <div class="barrow"><span class="barname">Core modules</span><div class="bartrack"><div class="barfill" data-pct="67" style="background:var(--cat-ie)"></div></div><span class="barval tabular">6 / 9</span></div>
+          <div class="barrow"><span class="barname">Short courses</span><div class="bartrack"><div class="barfill" data-pct="60" style="background:var(--cat-ie)"></div></div><span class="barval tabular">6 / 10</span></div>
+        </div>
+      </div>
+
+      <div class="progcard" data-cat="itnp">
+        <div class="rowtop">
+          <div class="proglabel"><span class="pip" style="background:var(--cat-itnp)"></span>IT Network &amp; Programming</div>
+        </div>
+        <div class="barset">
+          <div class="barrow"><span class="barname">Core modules</span><div class="bartrack"><div class="barfill" data-pct="67" style="background:var(--cat-itnp)"></div></div><span class="barval tabular">6 / 9</span></div>
+          <div class="barrow"><span class="barname">Short courses</span><div class="bartrack"><div class="barfill" data-pct="60" style="background:var(--cat-itnp)"></div></div><span class="barval tabular">6 / 10</span></div>
+        </div>
+      </div>
+
+      <div class="progcard" data-cat="mt">
+        <div class="rowtop">
+          <div class="proglabel"><span class="pip" style="background:var(--cat-mt)"></span>Machining Technology</div>
+          <span class="badge">Complete &middot; ahead of schedule</span>
+        </div>
+        <div class="barset">
+          <div class="barrow"><span class="barname">Core modules</span><div class="bartrack"><div class="barfill" data-pct="100" style="background:var(--cat-mt)"></div></div><span class="barval tabular">7 / 7</span></div>
+          <div class="barrow"><span class="barname">Short courses</span><div class="bartrack"><div class="barfill" data-pct="100" style="background:var(--cat-mt)"></div></div><span class="barval tabular">10 / 10</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="training">
+    <div class="wrap">
+      <div class="sectionhead">
+        <h2>Teacher capacity building</h2>
+        <span class="tag">Trained across TTIs in Cambodia</span>
+      </div>
+      <p class="sectionnote">Figures below are reconciled against the project's teacher-level master tracker as of 2 Dec 2026, matching the DMF headline of 164 unique teachers exactly. Earlier versions of this page used rounded session-report figures; these are the audited per-teacher counts.</p>
+
+      <div class="statgrid">
+        <div class="statcard" data-cat="ie" style="border-top-color:var(--cat-ie)">
+          <div class="pip-label"><span class="pip" style="background:var(--cat-ie)"></span>Industrial Engineering</div>
+          <div class="num tabular"><span class="cu" data-target="60">0</span></div>
+          <div class="sub">Unique teachers with an IE specialization, across training phases at ITC, NPIT and PIKSP (Feb, Jul and Nov&ndash;Dec 2026).</div>
+        </div>
+        <div class="statcard" data-cat="itnp" style="border-top-color:var(--cat-itnp)">
+          <div class="pip-label"><span class="pip" style="background:var(--cat-itnp)"></span>IT Network &amp; Programming</div>
+          <div class="num tabular"><span class="cu" data-target="63">0</span></div>
+          <div class="sub">Unique teachers with an ITNP specialization, across NIB, RPITSSR and other TTIs; building CBT delivery capability.</div>
+        </div>
+        <div class="statcard" data-cat="mt" style="border-top-color:var(--cat-mt)">
+          <div class="pip-label"><span class="pip" style="background:var(--cat-mt)"></span>Machining Technology</div>
+          <div class="num tabular"><span class="cu" data-target="41">0</span></div>
+          <div class="sub">Both phases complete at NPIC &mdash; teachers from NPIC, PIKKP and JVC&ndash;TI, including the 17&ndash;19 Nov 2026 MTC345 session.</div>
+        </div>
+        <div class="statcard" style="border-top-color:var(--gold-bright)">
+          <div class="pip-label"><span class="pip" style="background:var(--gold-bright)"></span>Basic competency (foundation)</div>
+          <div class="num tabular"><span class="cu" data-target="70">0</span></div>
+          <div class="sub">Teachers who have completed at least one Basic Competency block (B1&ndash;B8 and/or B9&ndash;B11); cross-cutting with the three specializations above, not additional to them.</div>
+        </div>
+      </div>
+
+      <div class="telechip" style="margin-top:20px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 2 7l10 5 10-5-10-5Z" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div>
+          <div class="big">54 Category B teachers upskilled through Category A in-house training</div>
+          <div class="small">These 54 are the <em>recipients</em> &mdash; Category B teachers, some from a different academic background, given intensive hands-on training by their Category A institute in a specific core-competency module: 10 days (two 5-day blocks) on MT&ndash;C1 (Sep 2026, 18 teachers); 5 days on the first ITNP core module (17&ndash;20 Nov 2026, 8 teachers); 5 days on the first IE core module (30 Nov&ndash;4 Dec 2026, 28 teachers). This in-house model continues module-by-module to reinforce every Category B teacher across their full core-competency set.</div>
+        </div>
+      </div>
+
+      <div class="panelgrid" style="margin-top:18px;">
+        <div class="panel">
+          <h3>Training satisfaction (Basic Competency evaluation)</h3>
+          <div class="ringrow">
+            <div class="ringstat">
+              <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
+                <circle class="ring-track" cx="44" cy="44" r="36"></circle>
+                <circle class="ring-fill" data-pct="83" cx="44" cy="44" r="36" stroke-dasharray="226.19" stroke-dashoffset="226.19"></circle>
+              </svg>
+              <div><div class="ringval tabular">83%</div><div class="ringlbl">Composite satisfaction, all categories</div></div>
+            </div>
+            <div class="ringstat">
+              <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
+                <circle class="ring-track" cx="44" cy="44" r="36"></circle>
+                <circle class="ring-fill" data-pct="86" cx="44" cy="44" r="36" stroke-dasharray="226.19" stroke-dashoffset="226.19"></circle>
+              </svg>
+              <div><div class="ringval tabular">86%</div><div class="ringlbl">Trainers &mdash; highest-rated category</div></div>
+            </div>
+          </div>
+          <p style="margin-top:16px;font-size:13px;color:var(--ink-faint);">Scored using the Kirkpatrick model (Level 1: participant reaction), 59 respondents across 3 sessions, Oct&ndash;Nov 2025.</p>
+        </div>
+        <div class="panel">
+          <h3>Classroom &amp; lab support visits</h3>
+          <div class="presentrow"><span class="lbl">Industrial Engineering</span><div class="bar"><i data-pct="75" style="background:var(--cat-ie)"></i></div><span class="val tabular">3</span></div>
+          <div class="presentrow"><span class="lbl">IT Network &amp; Programming</span><div class="bar"><i data-pct="100" style="background:var(--cat-itnp)"></i></div><span class="val tabular">4</span></div>
+          <div class="presentrow"><span class="lbl">Machining Technology</span><div class="bar"><i data-pct="75" style="background:var(--cat-mt)"></i></div><span class="val tabular">3</span></div>
+          <p style="margin-top:12px;font-size:13px;color:var(--ink-faint);">Distinct TTIs reached for classroom observation, implementation support and lab/equipment planning (as of Dec 2026), scaled to bars out of the largest count. Several institutes have been visited more than once.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="activities">
+    <div class="wrap">
+      <div class="sectionhead">
+        <h2>Activity &amp; workshop summary</h2>
+        <span class="tag">Every ToT session, CDG workshop and industry/TTI engagement, on a single timeline</span>
+      </div>
+      <p class="sectionnote">7 ToT training sessions, 5 CDG workshops and 2 major industry/TTI engagement workshops delivered to date, plus 2 final CDG workshops planned for early 2027. Dates and durations are drawn from the teacher-training master tracker and mobilisation reports. Bars are drawn to scale; very short workshops are widened to a minimum width so they stay visible &mdash; read the exact dates beside each one.</p>
+
+      <div class="ganttlegend">
+        <span><i style="background:var(--gold-bright)"></i>Basic Competency</span>
+        <span><i style="background:var(--cat-ie)"></i>Industrial Engineering</span>
+        <span><i style="background:var(--cat-itnp)"></i>IT Network &amp; Programming</span>
+        <span><i style="background:var(--cat-mt)"></i>Machining Technology</span>
+        <span><i style="background:var(--accent)"></i>Industry &amp; TTI</span>
+        <span><i class="dashed"></i>Planned / ongoing</span>
+      </div>
+
+      <div class="gantt-scroll">
+        <div class="gantt">
+          <div class="gantt-axis">
+            <div class="gmonth" style="left:0%">Oct 2025</div>
+            <div class="gmonth" style="left:11.82%">Dec 2025</div>
+            <div class="gmonth" style="left:23.84%">Feb 2026</div>
+            <div class="gmonth" style="left:35.27%">Apr 2026</div>
+            <div class="gmonth" style="left:47.09%">Jun 2026</div>
+            <div class="gmonth" style="left:58.91%">Aug 2026</div>
+            <div class="gmonth" style="left:70.74%">Oct 2026</div>
+            <div class="gmonth" style="left:82.56%">Dec 2026</div>
+            <div class="gmonth" style="left:94.57%">Feb 2027</div>
+          </div>
+          <div class="gantt-grid" aria-hidden="true">
+            <div class="gline" style="left:0%"></div>
+            <div class="gline" style="left:6.01%"></div>
+            <div class="gline" style="left:11.82%"></div>
+            <div class="gline" style="left:17.83%"></div>
+            <div class="gline" style="left:23.84%"></div>
+            <div class="gline" style="left:29.26%"></div>
+            <div class="gline" style="left:35.27%"></div>
+            <div class="gline" style="left:41.09%"></div>
+            <div class="gline" style="left:47.09%"></div>
+            <div class="gline" style="left:52.91%"></div>
+            <div class="gline" style="left:58.91%"></div>
+            <div class="gline" style="left:64.92%"></div>
+            <div class="gline" style="left:70.74%"></div>
+            <div class="gline" style="left:76.74%"></div>
+            <div class="gline" style="left:82.56%"></div>
+            <div class="gline" style="left:88.57%"></div>
+            <div class="gline" style="left:94.57%"></div>
+          </div>
+
+          <div class="gantt-body">
+            <div class="gantt-grouphead">ToT training sessions</div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--gold-bright)"></span><div><div class="gn">BC ToT Session 1 (B1&ndash;B8)</div><div class="gm">20 Oct&ndash;13 Nov 2025 &middot; 12 days &middot; 59 teachers</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:3.68%;width:4.65%;background:var(--gold-bright)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-mt)"></span><div><div class="gn">MT ToT Session 1 (C1&ndash;C2)</div><div class="gm">27&ndash;28 Jan 2026 &middot; 2 days &middot; 20 teachers</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:22.87%;width:0.19%;background:var(--cat-mt)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-ie)"></span><div><div class="gn">IE ToT Session 1 (C3&ndash;C4)</div><div class="gm">10&ndash;13 Feb 2026 &middot; 4 days &middot; 40 teachers</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:25.58%;width:0.58%;background:var(--cat-ie)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-itnp)"></span><div><div class="gn">ITNP ToT Session 1 (C1, C3)</div><div class="gm">17&ndash;24 Feb 2026 &middot; 6 days &middot; 20 teachers</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:26.94%;width:1.36%;background:var(--cat-itnp)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--gold-bright)"></span><div><div class="gn">BC ToT Session 2 (B9&ndash;B11)</div><div class="gm">5&ndash;25 Feb 2026 &middot; 8 days &middot; 58 attendances</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:24.61%;width:3.88%;background:var(--gold-bright)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-ie)"></span><div><div class="gn">IE ToT Session 2 (C1,2,5,6)</div><div class="gm">6&ndash;16 Jul 2026 &middot; 8 days &middot; 40 teachers</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:53.88%;width:1.94%;background:var(--cat-ie)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-mt)"></span><div><div class="gn">MT ToT Session 2 (C3&ndash;C5)</div><div class="gm">17&ndash;19 Nov 2026 &middot; 3 days &middot; 27 teachers</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:79.84%;width:0.39%;background:var(--cat-mt)"></div></div>
+            </div>
+
+            <div class="gantt-grouphead">CDG (curriculum) workshops</div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-ie)"></span><div><div class="gn">CDG Workshop 1 (C3&ndash;C4)</div><div class="gm">10&ndash;12 Dec 2025 &middot; 3 days</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:13.57%;width:0.39%;background:var(--cat-ie)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-mt)"></span><div><div class="gn">CDG Workshop 1 (C1&ndash;C2)</div><div class="gm">15&ndash;17 Dec 2025 &middot; 3 days</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:14.53%;width:0.39%;background:var(--cat-mt)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-itnp)"></span><div><div class="gn">IT CDG Workshop 1</div><div class="gm">9&ndash;11 Feb 2026 &middot; 3 days &middot; Semester 2 endorsed</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:25.39%;width:0.39%;background:var(--cat-itnp)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-ie)"></span><div><div class="gn">IE CDG Workshop 2 (C1,C2,C5,C6)</div><div class="gm">22&ndash;26 Jun 2026 &middot; 5 days &middot; 66/66 criteria, +6 short courses</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:51.16%;width:0.78%;background:var(--cat-ie)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-itnp)"></span><div><div class="gn">IT CDG Workshop 2 (C2,C4,C5,C6)</div><div class="gm">13&ndash;17 Jul 2026 &middot; 5 days &middot; Semester 3 + 4 short courses</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:55.23%;width:0.78%;background:var(--cat-itnp)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-ie)"></span><div><div class="gn">IE CDG Workshop 3 (final) &mdash; planned</div><div class="gm">Mid-Jan 2027 &middot; validates all remaining IE modules &amp; short courses</div></div></div>
+              <div class="gtrack"><div class="gmarker" style="left:91.28%"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--cat-itnp)"></span><div><div class="gn">IT CDG Workshop 3 (final) &mdash; planned</div><div class="gm">Early Feb 2027 &middot; validates all remaining ITNP modules &amp; short courses</div></div></div>
+              <div class="gtrack"><div class="gmarker" style="left:95.35%"></div></div>
+            </div>
+
+            <div class="gantt-grouphead">Industry &amp; TTI engagement workshops</div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--accent)"></span><div><div class="gn">Early mobilisation workshops</div><div class="gm">18 Jan&ndash;15 Feb 2026 &middot; 2 workshops &middot; 60 participants, meeting 5 of 8 TTIs &amp; 8 companies</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:21.12%;width:5.43%;background:var(--accent)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--accent)"></span><div><div class="gn">Joint TTI&ndash;Industry Workshop</div><div class="gm">23&ndash;24 Jun 2026 &middot; 2 days &middot; 21 presentations, 56-member Telegram group launched</div></div></div>
+              <div class="gtrack"><div class="gbar" style="left:51.36%;width:0.19%;background:var(--accent)"></div></div>
+            </div>
+            <div class="ganttrow" tabindex="0">
+              <div class="gl"><span class="pip" style="background:var(--accent)"></span><div><div class="gn">Ongoing company &amp; TTI visits</div><div class="gm">Feb&ndash;Sep 2026, continuing &middot; 98 organisations visited to date</div></div></div>
+              <div class="gtrack"><div class="gbar planned" style="left:23.84%;width:45.35%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="targets">
+    <div class="wrap">
+      <div class="sectionhead">
+        <h2>Achievement vs target</h2>
+        <span class="tag">PAM / DMF targets &amp; the Capacity Building Plan, cross-checked against delivery</span>
+      </div>
+      <p class="cmpintro">The 164 individually-trained-teacher headline matches the DMF&rsquo;s own target cleanly, since both count the same thing: a unique teacher trained at least once. The Capacity Building Plan&rsquo;s 327/370 figures are a different kind of number. They are a deduplicated staffing requirement per priority area, worked out from class sizes and enrolment projections, not a count of training instances delivered. So the 335 training instances shown further down (an attendance count, close to the DMF&rsquo;s own 333 double-counted figure) is not a valid match for 327/370. The valid comparison is unique teachers trained per area against the Plan&rsquo;s own per-area targets, shown below.</p>
+      <div class="cmpgrid">
+        <div class="cmpcard panel">
+          <h3>Teachers trained <span class="cmpsub">unique headcount, Dec 2026 tracker</span></h3>
+          <div class="cmpbignum"><span class="cu" data-target="164">0</span></div>
+          <div class="cmpbar"><div class="fill" data-pct="100" style="background:var(--gold-bright)"></div><div class="marker" style="left:61%"></div></div>
+          <div class="cmplegend"><span class="dot"></span>DMF target: 100 trainers by 2030 (30% female)</div>
+          <p class="cmpnote">164 individuals have received at least one block of training, already past the program&rsquo;s 2030 cumulative trainer target, with four years of the program still to run.</p>
+        </div>
+        <div class="cmpcard panel" style="grid-column:1/-1;">
+          <h3>Teachers trained vs Capacity Building Plan <span class="cmpsub">unique headcount by priority area, against the Plan&rsquo;s planned target</span></h3>
+          <div class="barset" style="margin-top:14px;">
+            <div class="barrow"><span class="barname">Basic Competency</span><div class="bartrack"><div class="barfill" data-pct="58" style="background:var(--gold-bright)"></div></div><span class="barval tabular">70 / 120</span></div>
+            <div class="barrow"><span class="barname">Industrial Engineering</span><div class="bartrack"><div class="barfill" data-pct="100" style="background:var(--cat-ie)"></div></div><span class="barval tabular">60 / 60</span></div>
+            <div class="barrow"><span class="barname">IT Network &amp; Programming</span><div class="bartrack"><div class="barfill" data-pct="53" style="background:var(--cat-itnp)"></div></div><span class="barval tabular">63 / 120</span></div>
+            <div class="barrow"><span class="barname">Machining Technology</span><div class="bartrack"><div class="barfill" data-pct="59" style="background:var(--cat-mt)"></div></div><span class="barval tabular">41 / 70</span></div>
+          </div>
+          <p class="cmpnote" style="margin-top:14px;">Industrial Engineering has already reached its full planned headcount. Basic Competency, IT Network &amp; Programming and Machining Technology continue through the Plan&rsquo;s remaining phases, to June 2027 and January 2028. For reference, 335 total training attendances have been logged to date (a teacher attending more than one session is counted each time); this is not an additional measure against the Plan, it is the same attendance count as the DMF&rsquo;s own 333 double-counted figure.</p>
+        </div>
+      </div>
+      <p class="cmpclose">As the Capacity Building Plan&rsquo;s remaining phases are delivered, Basic Competency, IT Network &amp; Programming and Machining Technology will each close the gap to their full planned headcount, reinforcing every Category B teacher across their core-competency set well ahead of the Plan&rsquo;s own 2028 horizon.</p>
+    </div>
+  </section>
+
+  <section id="dashboard">
+    <div class="wrap">
+      <div class="sectionhead">
+        <h2>Live training dashboard</h2>
+        <span class="tag">164 teachers &middot; filter by institution, skill track or sex</span>
+      </div>
+      <p class="sectionnote">Pulled directly from the project's teacher-training master tracker (2 Dec 2026). Basic Competency (BC) is cross-cutting &mdash; a teacher's MT/IE/ITNP specialization and BC completion are tracked separately, so selecting "BC" shows the specialization mix of BC-trained teachers rather than replacing it.</p>
+
+      <div class="dashfilters" role="group" aria-label="Dashboard filters">
+        <label>Institution
+          <select id="dfTti" aria-label="Filter by institution">
+            <option value="All">All institutions</option>
+            <option>NPIC</option>
+            <option>ITC</option>
+            <option>NIB</option>
+            <option>NPIT</option>
+            <option>PIKSP</option>
+            <option>JVC-IT</option>
+            <option>PIKKP</option>
+            <option>RPITSSR</option>
+          </select>
+        </label>
+        <label>Skill track
+          <select id="dfSkill" aria-label="Filter by skill track">
+            <option value="All">All</option>
+            <option value="MT">Machining Technology</option>
+            <option value="IE">Industrial Engineering</option>
+            <option value="ITNP">IT Network &amp; Programming</option>
+            <option value="BC">Basic Competency</option>
+          </select>
+        </label>
+        <label>Sex
+          <select id="dfSex" aria-label="Filter by sex">
+            <option value="All">All</option>
+            <option value="F">Female</option>
+            <option value="M">Male</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="statgrid" id="dashKpis">
+        <div class="statcard">
+          <div class="pip-label"><span class="pip" style="background:var(--accent)"></span>Teachers (filtered)</div>
+          <div class="num tabular" id="kpiTotal">164</div>
+          <div class="sub" id="kpiTotalSub">of 164 total</div>
+        </div>
+        <div class="statcard">
+          <div class="pip-label"><span class="pip" style="background:var(--accent)"></span>Institutions shown</div>
+          <div class="num tabular" id="kpiInst">8</div>
+          <div class="sub">of 8 TTIs</div>
+        </div>
+        <div class="statcard">
+          <div class="pip-label"><span class="pip" style="background:var(--good)"></span>Female representation</div>
+          <div class="num tabular" id="kpiFemale">19%</div>
+          <div class="sub" id="kpiFemaleSub">31 of 164</div>
+        </div>
+        <div class="statcard">
+          <div class="pip-label"><span class="pip" style="background:var(--gold-bright)"></span>Cat A supports B</div>
+          <div class="num tabular" id="kpiCatab">54</div>
+          <div class="sub">confirmed by name, within filter</div>
+        </div>
+      </div>
+
+      <div class="panelgrid" style="margin-top:18px;">
+        <div class="panel">
+          <h3>Teachers by institution</h3>
+          <div id="dashTtiBars"></div>
+        </div>
+        <div class="panel">
+          <h3>Teachers by specialization (BC shown separately)</h3>
+          <div id="dashSkillBars"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="industry">
+    <div class="wrap">
+      <div class="sectionhead">
+        <h2>Industry &amp; community engagement</h2>
+        <span class="tag">Building pathways from training to employment</span>
+      </div>
+
+      <div class="statgrid">
+        <div class="statcard">
+          <div class="pip-label"><span class="pip" style="background:var(--accent)"></span>Industry partners</div>
+          <div class="num tabular"><span class="cu" data-target="98">0</span></div>
+          <div class="sub">93 companies plus 5 Provincial Chambers of Commerce engaged to date, mostly in manufacturing/industrial (72) and IT (13), concentrated in Phnom Penh, Koh Kong and Sihanoukville.</div>
+        </div>
+        <div class="statcard">
+          <div class="pip-label"><span class="pip" style="background:var(--accent)"></span>Joint workshop reach</div>
+          <div class="num tabular"><span class="cu" data-target="21">0</span></div>
+          <div class="sub">Presentations at the Jun 2026 Joint TTI&ndash;Industry Workshop: 10 industry, 6 TTI, 5 REI&ndash;IAS.</div>
+        </div>
+        <div class="statcard">
+          <div class="pip-label"><span class="pip" style="background:var(--good)"></span>Active community</div>
+          <div class="num tabular"><span class="cu" data-target="56">0</span></div>
+          <div class="sub">Members in the Industry&ndash;TTI Collaboration Group on Telegram, formed Jun 2026.</div>
+        </div>
+        <div class="statcard">
+          <div class="pip-label"><span class="pip" style="background:var(--accent)"></span>Early mobilisation</div>
+          <div class="num tabular"><span class="cu" data-target="60">0</span></div>
+          <div class="sub">Participants across 2 workshops, meeting 5 of 8 TTIs &amp; 8 companies (Jan&ndash;Feb 2026).</div>
+        </div>
+      </div>
+
+      <div class="telechip" style="margin-top:20px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11.5 20 4l-3 17-6-5-3 3-1-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div>
+          <div class="big">Student internships &amp; the Return to Industry Scheme</div>
+          <div class="small">Frameworks established for structured internship placements and industry-based teacher upskilling (RIS), building on the TTI&ndash;industry pathways identified during mobilisation.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="reach">
+    <div class="wrap">
+      <div class="sectionhead">
+        <h2>Institutional reach</h2>
+        <span class="tag">8 Technical Training Institutes across Cambodia</span>
+      </div>
+      <div class="ttigrid">
+        <div class="ttichip" data-cat="ie,itnp,mt"><div class="name">Institute of Technology of Cambodia (ITC)</div><div class="cats"><span style="background:var(--cat-ie)"></span><span style="background:var(--cat-itnp)"></span></div></div>
+        <div class="ttichip" data-cat="ie"><div class="name">National Polytechnic Institute Techo Sen, Kandal (NPIT)</div><div class="cats"><span style="background:var(--cat-ie)"></span></div></div>
+        <div class="ttichip" data-cat="ie"><div class="name">Polytechnic Institute of Kampong Speu (PIKSP)</div><div class="cats"><span style="background:var(--cat-ie)"></span></div></div>
+        <div class="ttichip" data-cat="mt"><div class="name">National Polytechnic Institute of Cambodia (NPIC)</div><div class="cats"><span style="background:var(--cat-mt)"></span></div></div>
+        <div class="ttichip" data-cat="mt"><div class="name">Polytechnic Institute of Koh Kong (PIKKP)</div><div class="cats"><span style="background:var(--cat-mt)"></span></div></div>
+        <div class="ttichip" data-cat="mt"><div class="name">JVC Technical Institute (JVC&ndash;TI)</div><div class="cats"><span style="background:var(--cat-mt)"></span></div></div>
+        <div class="ttichip" data-cat="itnp"><div class="name">National Institute of Business (NIB)</div><div class="cats"><span style="background:var(--cat-itnp)"></span></div></div>
+        <div class="ttichip" data-cat="itnp"><div class="name">Regional Polytechnic Institute Techo Sen, Siem Reap (RPITSSR)</div><div class="cats"><span style="background:var(--cat-itnp)"></span></div></div>
+      </div>
+      <p class="sectionnote" style="margin-top:22px;">All 8 TTIs have received equipment specification, procurement support and laboratory planning across the three priority programs.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+
+    <div class="partnerstrip">
+      <div class="strip-label">Funders &amp; delivery partners</div>
+      <div class="partnerrow">
+        <div class="partner lead">
+          <div class="partner-tag">Regional Education Institute</div>
+          <div class="partner-mark"><img src="logos/chisholm.jpg" alt="Chisholm Institute" onerror="this.style.display='none'"></div>
+          <span class="partner-name">Chisholm Institute</span>
+        </div>
+        <div class="partner">
+          <div class="partner-mark"><img src="logos/adb.png" alt="Asian Development Bank" onerror="this.style.display='none'"></div>
+          <span class="partner-name">Asian Development Bank</span>
+        </div>
+        <div class="partner">
+          <div class="partner-mark"><img src="logos/afd.png" alt="Agence Française de Développement" onerror="this.style.display='none'"></div>
+          <span class="partner-name">Agence Française de Développement</span>
+        </div>
+        <div class="partner">
+          <div class="partner-mark"><img src="logos/mlvt.png" alt="Ministry of Labour and Vocational Training" onerror="this.style.display='none'"></div>
+          <span class="partner-name">Ministry of Labour and Vocational Training, Cambodia</span>
+        </div>
+        <div class="partner">
+          <div class="partner-mark"><img src="logos/eductrade.png" alt="Eductrade S.A." onerror="this.style.display='none'"></div>
+          <span class="partner-name">Eductrade S.A., Spain</span>
+        </div>
+        <div class="partner">
+          <div class="partner-mark"><img src="logos/sbk.jpg" alt="SBK Research and Development" onerror="this.style.display='none'"></div>
+          <span class="partner-name">SBK Research and Development Co., Ltd., Cambodia</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="funders"><strong>Funded by:</strong> Asian Development Bank (ADB) &middot; Agence Française de Développement (AFD) &middot; Government of Cambodia &nbsp;&middot;&nbsp; <strong>Implemented with:</strong> Ministry of Labour and Vocational Training (MLVT), Eductrade S.A. and SBK Research and Development Co., Ltd. &nbsp;&middot;&nbsp; <strong>Regional Education Institute:</strong> Chisholm Institute</p>
+    <p class="funders">Compiled from SFESDP program and mobilisation reports, Apr 2025 &ndash; Oct 2026, within a program delivering through Oct 2029. For Chisholm internal briefing, stakeholder reporting and community engagement.</p>
+    <p class="funders"><strong>Compiled by:</strong> Dr Mohammad Mahmudur Rahman &mdash; REI Coordinator (KE10) &amp; MT Teacher-Training Expert, Chisholm Institute</p>
+    <div class="meta">
+      <button class="copybtn" id="copyLinkBtn" type="button">Copy link to share</button>
+      <span id="copyStatus" aria-live="polite"></span>
+      <span>v1.5 &middot; Updated 2 Dec 2026</span>
+      <span>Tip: use your browser's print/export to save this page as a PDF.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* scroll progress spine */
+  var spine = document.getElementById('scrollSpine');
+  function updateSpine(){
+    var h = document.documentElement;
+    var scrollable = h.scrollHeight - h.clientHeight;
+    var pct = scrollable > 0 ? (h.scrollTop / scrollable) * 100 : 0;
+    if(spine) spine.style.width = pct + '%';
+  }
+  document.addEventListener('scroll', updateSpine, {passive:true});
+  updateSpine();
+
+  /* journey timeline spine: must span the full scrollable width, not just the visible viewport */
+  function sizeTimelineSpine(){
+    var tl = document.querySelector('.timeline');
+    var sp = document.querySelector('.timeline-spine');
+    if(tl && sp){ sp.style.width = tl.scrollWidth + 'px'; }
+  }
+  sizeTimelineSpine();
+  window.addEventListener('resize', sizeTimelineSpine);
+
+  /* count-up numbers */
+  function countUp(el){
+    var target = parseFloat(el.getAttribute('data-target')) || 0;
+    if(reduceMotion){ el.textContent = target; return; }
+    var start = null, duration = 1100;
+    function step(ts){
+      if(start === null) start = ts;
+      var p = Math.min((ts - start) / duration, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(eased * target);
+      if(p < 1) requestAnimationFrame(step);
+      else el.textContent = target;
+    }
+    requestAnimationFrame(step);
+  }
+
+  function animateBars(container){
+    var fills = container.querySelectorAll('[data-pct]');
+    fills.forEach(function(f){
+      var pct = f.getAttribute('data-pct');
+      if(f.tagName.toLowerCase() === 'circle'){
+        var dash = parseFloat(f.getAttribute('stroke-dasharray'));
+        var offset = dash - (dash * (pct/100));
+        requestAnimationFrame(function(){ f.style.strokeDashoffset = reduceMotion ? offset : offset; });
+      } else {
+        requestAnimationFrame(function(){ f.style.width = pct + '%'; });
+      }
+    });
+  }
+
+  var seen = new WeakSet();
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting && !seen.has(entry.target)){
+          seen.add(entry.target);
+          var nums = entry.target.querySelectorAll('.cu');
+          nums.forEach(countUp);
+          animateBars(entry.target);
+        }
+      });
+    }, {threshold:0.3});
+    document.querySelectorAll('.herostats, .progcard, .statgrid, .panel').forEach(function(el){ io.observe(el); });
+  } else {
+    document.querySelectorAll('.cu').forEach(countUp);
+    document.querySelectorAll('.progcard, .panel').forEach(animateBars);
+  }
+
+  /* filter chips */
+  var fchips = document.querySelectorAll('.fchip');
+  var filterables = document.querySelectorAll('[data-cat]');
+  fchips.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      fchips.forEach(function(b){ b.setAttribute('aria-pressed','false'); });
+      btn.setAttribute('aria-pressed','true');
+      var f = btn.getAttribute('data-filter');
+      filterables.forEach(function(el){
+        var cats = (el.getAttribute('data-cat') || '').split(',');
+        if(f === 'all' || cats.indexOf(f) !== -1){
+          el.classList.remove('dimmed'); el.classList.add('notdimmed');
+        } else {
+          el.classList.remove('notdimmed'); el.classList.add('dimmed');
+        }
+      });
+    });
+  });
+
+  /* ---------- live training dashboard ----------
+     TEACHERS: [TTI, Skill Track, Sex, BC-completed(0/1), CatA-supports-B(0/1)]
+     per teacher, exported from the project's teacher-training master
+     tracker on 2 Dec 2026 (164 rows). Skill Track is the teacher's
+     MT/IE/ITNP specialization; BC (Basic Competency) is tracked
+     separately since it is cross-cutting, not a fourth specialization. */
+  var TEACHERS_RAW = [["ITC","IE","M",0,0],["ITC","IE","M",1,0],["ITC","IE","M",1,0],["ITC","IE","M",1,0],["ITC","IE","M",1,0],["ITC","IE","F",1,0],["ITC","IE","M",0,0],["ITC","IE","M",1,0],["ITC","IE","M",1,0],["ITC","ITNP","M",1,0],["ITC","ITNP","M",0,0],["ITC","ITNP","M",1,0],["ITC","ITNP","M",0,0],["ITC","ITNP","M",1,0],["JVC-IT","MT","M",0,1],["JVC-IT","MT","M",1,0],["JVC-IT","MT","M",1,1],["JVC-IT","MT","M",1,1],["JVC-IT","MT","M",0,1],["JVC-IT","MT","M",0,1],["JVC-IT","MT","F",0,1],["JVC-IT","MT","M",1,1],["JVC-IT","MT","M",0,1],["NIB","ITNP","M",1,0],["NIB","ITNP","M",1,0],["NIB","ITNP","M",0,0],["NIB","ITNP","M",0,0],["NIB","ITNP","M",0,1],["NIB","ITNP","M",0,0],["NIB","ITNP","M",0,0],["NIB","ITNP","M",0,0],["NIB","ITNP","M",0,0],["NIB","ITNP","M",1,0],["NIB","ITNP","M",0,0],["NIB","ITNP","M",1,0],["NIB","ITNP","M",0,1],["NIB","ITNP","F",1,0],["NIB","ITNP","M",1,0],["NIB","ITNP","F",1,0],["NIB","ITNP","M",1,0],["NIB","ITNP","M",0,0],["NIB","ITNP","M",0,0],["NIB","ITNP","M",1,0],["NIB","ITNP","F",1,0],["NIB","ITNP","M",0,0],["NIB","ITNP","M",0,0],["NIB","ITNP","F",1,0],["NIB","ITNP","F",1,0],["NPIC","ITNP","F",0,0],["NPIC","ITNP","M",0,0],["NPIC","ITNP","F",0,0],["NPIC","ITNP","F",0,0],["NPIC","ITNP","M",0,0],["NPIC","ITNP","M",0,0],["NPIC","ITNP","F",0,0],["NPIC","ITNP","M",0,0],["NPIC","ITNP","M",0,0],["NPIC","ITNP","F",0,0],["NPIC","ITNP","M",0,0],["NPIC","ITNP","M",0,0],["NPIC","MT","M",0,0],["NPIC","MT","M",1,0],["NPIC","MT","M",1,0],["NPIC","MT","M",0,0],["NPIC","MT","M",0,0],["NPIC","MT","M",0,0],["NPIC","MT","M",1,0],["NPIC","MT","F",1,0],["NPIC","MT","M",1,0],["NPIC","MT","M",1,0],["NPIC","MT","M",0,0],["NPIC","MT","M",1,0],["NPIC","MT","M",1,0],["NPIC","MT","M",1,0],["NPIC","MT","F",0,0],["NPIC","MT","M",1,0],["NPIC","MT","M",1,0],["NPIT","IE","M",0,1],["NPIT","IE","M",0,0],["NPIT","IE","F",1,0],["NPIT","IE","M",0,0],["NPIT","IE","F",1,0],["NPIT","IE","M",0,1],["NPIT","IE","M",0,1],["NPIT","IE","M",0,1],["NPIT","IE","M",1,0],["NPIT","IE","M",0,0],["NPIT","IE","F",1,0],["NPIT","IE","M",0,0],["NPIT","IE","M",0,1],["NPIT","IE","M",0,1],["NPIT","IE","M",0,1],["NPIT","IE","M",0,1],["NPIT","IE","M",1,0],["NPIT","IE","M",0,1],["NPIT","IE","M",0,1],["NPIT","IE","M",1,0],["NPIT","IE","M",0,0],["NPIT","IE","M",0,1],["NPIT","IE","F",0,1],["NPIT","IE","M",0,0],["NPIT","IE","M",0,0],["PIKKP","MT","F",1,1],["PIKKP","MT","M",0,1],["PIKKP","MT","M",0,0],["PIKKP","MT","M",1,1],["PIKKP","MT","F",0,1],["PIKKP","MT","M",0,1],["PIKKP","MT","M",0,0],["PIKKP","MT","M",0,0],["PIKKP","MT","M",0,0],["PIKKP","MT","M",0,0],["PIKKP","MT","M",0,1],["PIKKP","MT","M",1,1],["PIKKP","MT","M",1,1],["PIKKP","MT","M",1,1],["PIKKP","MT","M",1,1],["PIKSP","IE","M",0,1],["PIKSP","IE","M",1,0],["PIKSP","IE","M",0,0],["PIKSP","IE","M",0,1],["PIKSP","IE","M",0,1],["PIKSP","IE","M",1,1],["PIKSP","IE","M",0,1],["PIKSP","IE","M",0,1],["PIKSP","IE","M",1,0],["PIKSP","IE","M",1,0],["PIKSP","IE","M",0,1],["PIKSP","IE","M",0,1],["PIKSP","IE","M",1,1],["PIKSP","IE","M",0,1],["PIKSP","IE","F",1,0],["PIKSP","IE","M",0,0],["PIKSP","IE","M",0,1],["PIKSP","IE","M",1,0],["PIKSP","IE","M",1,0],["PIKSP","IE","M",0,1],["PIKSP","IE","M",0,1],["PIKSP","IE","M",0,1],["PIKSP","IE","M",0,1],["PIKSP","IE","F",0,0],["PIKSP","IE","M",1,1],["PIKSP","IE","M",1,0],["RPITSSR","ITNP","F",0,0],["RPITSSR","ITNP","F",0,0],["RPITSSR","ITNP","F",1,0],["RPITSSR","ITNP","M",1,0],["RPITSSR","ITNP","M",1,1],["RPITSSR","ITNP","M",1,0],["RPITSSR","ITNP","M",1,0],["RPITSSR","ITNP","M",1,0],["RPITSSR","ITNP","F",1,1],["RPITSSR","ITNP","M",0,0],["RPITSSR","ITNP","M",0,0],["RPITSSR","ITNP","F",1,1],["RPITSSR","ITNP","F",0,0],["RPITSSR","ITNP","F",0,0],["RPITSSR","ITNP","M",0,0],["RPITSSR","ITNP","M",1,1],["RPITSSR","ITNP","F",0,0],["RPITSSR","ITNP","M",0,0],["RPITSSR","ITNP","M",1,0],["RPITSSR","ITNP","M",0,1],["RPITSSR","ITNP","F",1,1]];
+
+  var TEACHERS = TEACHERS_RAW.map(function(r){
+    return {tti:r[0], skill:r[1], sex:r[2], bc:!!r[3], catab:!!r[4]};
+  });
+  var TTI_ORDER = ["NPIC","ITC","NIB","NPIT","PIKSP","JVC-IT","PIKKP","RPITSSR"];
+  var SKILL_COLORS = {MT:'var(--cat-mt)', IE:'var(--cat-ie)', ITNP:'var(--cat-itnp)', BC:'var(--gold-bright)'};
+  var SKILL_LABELS = {MT:'Machining Technology', IE:'Industrial Engineering', ITNP:'IT Network & Programming', BC:'Basic Competency (of which)'};
+
+  function renderBarRows(containerId, rows, maxVal){
+    var el = document.getElementById(containerId);
+    if(!el) return;
+    if(!rows.length){ el.innerHTML = '<div class="dashempty">No teachers match this filter.</div>'; return; }
+    el.innerHTML = rows.map(function(row){
+      var pct = maxVal > 0 ? Math.round(row.val / maxVal * 100) : 0;
+      return '<div class="dashbar-row"><span class="dlbl">' + row.label + '</span>' +
+        '<div class="dtrack"><div class="dfill" style="width:' + pct + '%;background:' + row.color + ';"></div></div>' +
+        '<span class="dval tabular">' + row.val + '</span></div>';
+    }).join('');
+  }
+
+  function updateDashboard(){
+    var ttiEl = document.getElementById('dfTti');
+    var skillEl = document.getElementById('dfSkill');
+    var sexEl = document.getElementById('dfSex');
+    if(!ttiEl || !skillEl || !sexEl) return;
+    var tti = ttiEl.value, skill = skillEl.value, sex = sexEl.value;
+
+    var filtered = TEACHERS.filter(function(t){
+      if(tti !== 'All' && t.tti !== tti) return false;
+      if(sex !== 'All' && t.sex !== sex) return false;
+      if(skill === 'BC'){ if(!t.bc) return false; }
+      else if(skill !== 'All' && t.skill !== skill) return false;
+      return true;
+    });
+
+    var total = filtered.length;
+    var instSet = {};
+    filtered.forEach(function(t){ instSet[t.tti] = true; });
+    var instCount = Object.keys(instSet).length;
+    var female = filtered.filter(function(t){ return t.sex === 'F'; }).length;
+    var femalePct = total ? Math.round(female / total * 100) : 0;
+    var catab = filtered.filter(function(t){ return t.catab; }).length;
+
+    document.getElementById('kpiTotal').textContent = total;
+    document.getElementById('kpiTotalSub').textContent = 'of ' + TEACHERS.length + ' total';
+    document.getElementById('kpiInst').textContent = instCount;
+    document.getElementById('kpiFemale').textContent = femalePct + '%';
+    document.getElementById('kpiFemaleSub').textContent = female + ' of ' + total;
+    document.getElementById('kpiCatab').textContent = catab;
+
+    var byTti = {};
+    TTI_ORDER.forEach(function(x){ byTti[x] = 0; });
+    filtered.forEach(function(t){ byTti[t.tti] = (byTti[t.tti] || 0) + 1; });
+    var ttiRows = TTI_ORDER.map(function(x){ return {label: x, val: byTti[x], color: 'var(--accent)'}; });
+    var maxTti = Math.max.apply(null, ttiRows.map(function(r){ return r.val; }).concat([1]));
+    renderBarRows('dashTtiBars', ttiRows, maxTti);
+
+    var bySkill = {MT:0, IE:0, ITNP:0, BC:0};
+    filtered.forEach(function(t){
+      bySkill[t.skill] = (bySkill[t.skill] || 0) + 1;
+      if(t.bc) bySkill.BC++;
+    });
+    var skillRows = ['MT','IE','ITNP','BC'].map(function(k){
+      return {label: SKILL_LABELS[k], val: bySkill[k], color: SKILL_COLORS[k]};
+    });
+    var maxSkill = Math.max.apply(null, skillRows.map(function(r){ return r.val; }).concat([1]));
+    renderBarRows('dashSkillBars', skillRows, maxSkill);
+  }
+
+  ['dfTti','dfSkill','dfSex'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.addEventListener('change', updateDashboard);
+  });
+  updateDashboard();
+
+  /* copy link */
+  var copyBtn = document.getElementById('copyLinkBtn');
+  var copyStatus = document.getElementById('copyStatus');
+  if(copyBtn){
+    copyBtn.addEventListener('click', function(){
+      try{
+        navigator.clipboard.writeText(window.location.href).then(function(){
+          copyStatus.textContent = 'Link copied.';
+          setTimeout(function(){ copyStatus.textContent = ''; }, 2500);
+        }).catch(function(){
+          copyStatus.textContent = 'Could not copy automatically — copy from the address bar.';
+        });
+      }catch(e){
+        copyStatus.textContent = 'Could not copy automatically — copy from the address bar.';
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
